@@ -23,7 +23,9 @@ go.work
 _obj
 _test
 bin/
+obj/
 pkg/
+.appdata/
 
 # Dependency directories
 vendor/
@@ -31,6 +33,7 @@ vendor/
 # IDE specific files
 .idea/
 .vscode/
+.vs/
 *.swp
 *.swo
 *~
@@ -47,6 +50,8 @@ docker-compose.override.yml
 kubeconfig
 *.kubeconfig
 .kube/
+.istio-cache/
+.k3s-image-cache/
 
 # Environment variables
 .env

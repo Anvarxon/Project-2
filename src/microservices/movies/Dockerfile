@@ -1,6 +1,15 @@
-FROM golang:1.23-alpine AS builder
+FROM golang:1.23 AS builder
 
 WORKDIR /app
+
+ENV GOPROXY=direct
+ENV GOSUMDB=off
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates git \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git config --global http.sslVerify false
 
 # Copy go mod and sum files
 COPY go.mod ./
@@ -14,18 +23,16 @@ COPY . .
 # Build the application
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o movies-service .
 
-# Use a smaller image for the final application
-FROM alpine:latest  
+# Use a minimal runtime image for the final application
+FROM scratch
 
-RUN apk --no-cache add ca-certificates
-
-WORKDIR /root/
+WORKDIR /
 
 # Copy the binary from builder
-COPY --from=builder /app/movies-service .
+COPY --from=builder /app/movies-service /movies-service
 
 # Expose the application port
 EXPOSE 8081
 
 # Command to run the executable
-CMD ["./movies-service"]
+CMD ["/movies-service"]
