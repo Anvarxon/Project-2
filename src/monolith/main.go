@@ -71,17 +71,28 @@ func initDB() {
 	if connStr == "" {
 		connStr = "postgres://postgres:postgres@localhost/cinemaabyss?sslmode=disable"
 	}
+
 	var err error
-	db, err = sql.Open("postgres", connStr)
-	if err != nil {
-		log.Fatal(err)
+	for attempt := 1; attempt <= 30; attempt++ {
+		db, err = sql.Open("postgres", connStr)
+		if err == nil {
+			err = db.Ping()
+		}
+
+		if err == nil {
+			log.Println("Successfully connected to database")
+			return
+		}
+
+		if db != nil {
+			db.Close()
+		}
+
+		log.Printf("Database is not ready yet (attempt %d/30): %v", attempt, err)
+		time.Sleep(2 * time.Second)
 	}
 
-	err = db.Ping()
-	if err != nil {
-		log.Fatal(err)
-	}
-	log.Println("Successfully connected to database")
+	log.Fatal(err)
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {

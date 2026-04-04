@@ -1,222 +1,225 @@
 # Архитектура микросервисов CinemaAbyss
 
-## Обзор.
- В проекте реализована следующая функциональность:
+## Обзор
 
-- Извлечение микросервисов с использованием паттерна Strangler Fig
-- Развертывание в Kubernetes для оркестрации и масштабирования
-- API Gateway для унифицированного доступа к сервисам
-- Архитектура, управляемая событиями, с использованием Kafka
-- CI/CD Pipeline с GitHub Actions
+В проекте реализовано:
+
+- выделение `movies-service` из монолита по паттерну Strangler Fig;
+- `proxy-service` как API Gateway;
+- `events-service` с Kafka producer/consumer;
+- развертывание в Kubernetes;
+- Helm-чарт для развертывания сервисов;
+- конфигурация Istio Circuit Breaker.
 
 ## Компоненты
 
 ### Монолит
-Исходное монолитное приложение обрабатывает:
 
-- Управление пользователями
-- Метаданные фильмов
-- Платежи
-- Подписки
+Монолит обрабатывает:
 
-Сервис расположен в src/monolith/.
+- пользователей;
+- платежи;
+- подписки;
+- legacy-часть API.
 
-### Микросервисы
+Расположение: `src/monolith/`
 
-#### Movies Service
-Извлечен из монолита, обрабатывает всю функциональность, связанную с фильмами:
+### Movies Service
 
-- Метаданные фильмов
-- Рейтинги
-- Жанры
+Отвечает за:
 
-Расположен в src/microservices/movies/.
+- каталог фильмов;
+- метаданные;
+- жанры;
+- рейтинги.
 
-#### Events Service
-Обрабатывает коммуникацию между сервисами на основе событий с использованием Kafka:
+Расположение: `src/microservices/movies/`
 
-- События фильмов (просмотр, оценка, добавление)
-- События пользователей (регистрация, вход)
-- События платежей (успешные, неудачные)
+### Events Service
 
-Расположен в src/microservices/events/.
+Отвечает за:
 
-#### Proxy Service (API Gateway)
-Реализует функционал для постепенного перехода от монолита к микросервисам:
+- события фильмов;
+- события пользователей;
+- события платежей;
+- публикацию и чтение сообщений Kafka.
 
-- Маршрутизация запросов между монолитом и микросервисами
-- Поддержка постепенного перехода с процентной маршрутизацией
-- Действует как фасад для всей системы
+Расположение: `src/microservices/events/`
 
-Расположен в src/microservices/proxy/.
+### Proxy Service
+
+Отвечает за:
+
+- маршрутизацию запросов;
+- постепенную миграцию `/api/movies`;
+- единую точку входа для клиентов.
+
+Расположение: `src/microservices/proxy/`
 
 ## Инфраструктура
 
-### Kubernetes
-Манифесты Kubernetes для развертывания всех компонентов расположены в src/kubernetes/.
+- Kubernetes-манифесты: `src/kubernetes/`
+- Helm chart: `src/kubernetes/helm/`
+- Kafka: `src/kubernetes/kafka/`
+- GitHub Actions: `.github/workflows/`
 
-### Helm Charts
-Charts Helm для упрощения развертывания и управления:
+## Локальный запуск через Docker Compose
 
-Расположены в src/kubernetes/helm/cinemaabyss/.
+Запуск:
 
-### Kafka
-Расположено в src/kubernetes/kafka/.
+```bash
+docker compose up -d --build
+```
 
-### CI/CD Pipeline
-GitHub Actions для непрерывной интеграции и развертывания:
+Сервисы:
 
-- Сборка и тестирование микросервисов
-- Сборка и выгрузка Docker-образов
+- Monolith: `http://localhost:8080`
+- Movies Service: `http://localhost:8081`
+- Events Service: `http://localhost:8082`
+- Proxy Service: `http://localhost:8000`
+- Kafka UI: `http://localhost:8090`
 
-Расположены в .github/workflows/.
+Остановка:
 
+```bash
+docker compose down -v
+```
 
-## Детали реализации
+## Kubernetes
 
-#### Паттерн Strangler Fig
+Базовое развертывание:
 
-Реализован через proxy-сервис, который выступает в роли фасада перед монолитом и микросервисами. Он маршрутизирует трафик на основе конфигурации:
-
-- При включенном фиче-флаге маршрутизирует определенный процент трафика в микросервис
-- При отключенном маршрутизирует весь трафик для определенного домена в соответствующий микросервис
-
-Это позволяет осуществлять контролируемый постепенный переход без нарушения работы пользователей.
-
-## Deployment Instructions
-
-### Local Development with Docker Compose
-
-1. Необходимо, чтобы был установлен docker и docker-compose
-
-2. Запускаем сервисы с помощью Docker Compose:
-   ```bash
-   docker-compose up -d
-   ```
-
-После запуска сервисы доступны:
-- Monolith: http://localhost:8080
-- Movies Service: http://localhost:8081
-- Events Service: http://localhost:8082
-- API Gateway (Proxy): http://localhost:8000
-- Kafka UI: http://localhost:8090
-
-3. Останавливаем сервисы:
-   ```bash
-   docker-compose down -v
-   ```
-
-4. После внесения изменений рестартим:
-
-   ```bash
-   docker-compose build
-   docker-compose up -d
-   ```
-
-### Kubernetes Deployment
-
-#### Требования
-
-- Kubernetes cluster (v1.19+)
-- Helm (v3.2.0+)
-- kubectl
-
-#### Развертывание
-
-1. Создайте namespace:
 ```bash
 kubectl apply -f src/kubernetes/namespace.yaml
-```
-2. Разверните Kafka:
-```bash
-kubectl apply -f src/kubernetes/kafka/kafka.yaml
-```
-3. Разверните базу данных:
-```bash
+kubectl apply -f src/kubernetes/configmap.yaml
+kubectl apply -f src/kubernetes/secret.yaml
+kubectl apply -f src/kubernetes/dockerconfigsecret.yaml
+kubectl apply -f src/kubernetes/postgres-init-configmap.yaml
 kubectl apply -f src/kubernetes/postgres.yaml
-```
-4. Разверните монолит:
-```bash
+kubectl apply -f src/kubernetes/kafka/kafka.yaml
 kubectl apply -f src/kubernetes/monolith.yaml
-```
-5.Разверните микросервисы:
-```bash
 kubectl apply -f src/kubernetes/movies-service.yaml
 kubectl apply -f src/kubernetes/events-service.yaml
-```
-6. Разверните прокси-сервис:
-```bash
 kubectl apply -f src/kubernetes/proxy-service.yaml
+kubectl apply -f src/kubernetes/ingress-tls-secret.yaml
+kubectl apply -f src/kubernetes/ingress.yaml
 ```
 
-### Развертывание через CI/CD
-Проект включает GitHub Actions для CI/CD:
+## Helm
 
-- Сборка и тестирование: Автоматически собирает и тестирует код при пуше или пул-реквесте.
-- Сборка Docker и выгрузка: Создает Docker-образы и выгружает их в GitHub Container Registry.
+Установка chart:
 
-Чтобы использовать пайплайн CI/CD:
+```bash
+helm install cinemaabyss .\src\kubernetes\helm --namespace cinemaabyss --create-namespace
+```
 
-1. Создайте форк или клонируйте этот репозиторий в свой аккаунт GitHub.
-2. Отправьте изменения в основную ветку для запуска пайплайна CI/CD.
-3. Выполните ручное или автоматическое развертывание (Helm) в локальной среде
+## Istio
 
-## Тестирование API с Postman
-Проект включает комплексный набор тестов Postman, которые можно запускать из командной строки с помощью Newman. 
+Установка:
 
-Тесты проверяют базовую функциональность всех сервисов в архитектуре.
+```bash
+helm repo add istio https://istio-release.storage.googleapis.com/charts
+helm repo update
+helm install istio-base istio/base -n istio-system --set defaultRevision=default --create-namespace
+helm install istio-ingressgateway istio/gateway -n istio-system
+helm install istiod istio/istiod -n istio-system --wait
+```
 
-Покрытие тестами
--  сервис: Пользователи, Фильмы, Платежи, Подписки
-- Микросервис фильмов: Проверка работоспособности, Операции с фильмами
-- Микросервис событий: Проверка работоспособности, Публикация событий
-- Прокси-сервис: Проверка работоспособности, Проксирование запросов
+Применение circuit breaker:
 
-### Запуск тестов
+```bash
+kubectl label namespace cinemaabyss istio-injection=enabled --overwrite
+kubectl apply -f .\src\kubernetes\circuit-breaker-config.yaml -n cinemaabyss
+```
 
-#### Предварительные требования
+## Postman / Newman
 
-- Node.js (v14 или выше)
-- npm (v6 или выше)
-- Newman (установлен через npm)
+Запуск тестов:
 
-#### Установка
-1. Перейдите в директорию тестов
 ```bash
 cd tests/postman
-```
-2. Установите зависимости
-```bash
 npm install
-```
-3. Запуск тестов локально
-```bash
 npm run test:local
 ```
+
 или
+
 ```bash
 npm run test:docker
 ```
-4. Запуск тестов с помощью shell-скрипта
-1. Сделайте скрипт исполняемым
-chmod +x run-tests.sh
 
-2. Запустите все тесты
-```bash
-./run-tests.sh -e local
+## Проверка по заданиям
+
+### Задание 2.2
+
+```powershell
+cd C:\Users\AKhamzaev\source\practicum\Project-2
+docker compose up -d --build
+cd tests\postman
+npm run test:docker
 ```
-или
-```bash
-./run-tests.sh -d -e docker
+
+Для скриншотов:
+
+- результат прогона тестов;
+- Kafka UI: `http://localhost:8090`;
+- логи `events-service`:
+
+```powershell
+cd C:\Users\AKhamzaev\source\practicum\Project-2
+docker compose logs --tail=200 events-service
 ```
 
-### Тестирование деплоя руками
-1. Тестирование с Docker Compose
+### Задание 3.2
 
-   Отправьте запросы к API Gateway:
-   ```bash
-   curl http://localhost:8000/api/movies
-   ```
-2. Протестируйте постепенный переход, изменив переменную окружения MOVIES_MIGRATION_PERCENT в файле docker-compose.yml.
+```powershell
+cd C:\Users\AKhamzaev\source\practicum\Project-2
+kubectl apply -f src/kubernetes/namespace.yaml
+kubectl apply -f src/kubernetes/configmap.yaml
+kubectl apply -f src/kubernetes/secret.yaml
+kubectl apply -f src/kubernetes/dockerconfigsecret.yaml
+kubectl apply -f src/kubernetes/postgres-init-configmap.yaml
+kubectl apply -f src/kubernetes/postgres.yaml
+kubectl apply -f src/kubernetes/kafka/kafka.yaml
+kubectl apply -f src/kubernetes/monolith.yaml
+kubectl apply -f src/kubernetes/movies-service.yaml
+kubectl apply -f src/kubernetes/events-service.yaml
+kubectl apply -f src/kubernetes/proxy-service.yaml
+kubectl apply -f src/kubernetes/ingress-tls-secret.yaml
+kubectl apply -f src/kubernetes/ingress.yaml
+kubectl get pods -n cinemaabyss
+minikube addons enable ingress
+minikube tunnel
+```
 
-3. Проверьте топики Kafka и сообщения через Kafka UI по адресу http://localhost:8090
+Добавить в `hosts`:
+
+```text
+127.0.0.1 cinemaabyss.example.com
+```
+
+Проверка:
+
+```powershell
+curl https://cinemaabyss.example.com/api/movies
+cd tests\postman
+npm run test:kubernetes
+kubectl logs -n cinemaabyss deployment/events-service --tail=200
+```
+
+### Задание 5
+
+```powershell
+helm repo add istio https://istio-release.storage.googleapis.com/charts
+helm repo update
+helm install istio-base istio/base -n istio-system --set defaultRevision=default --create-namespace
+helm install istio-ingressgateway istio/gateway -n istio-system
+helm install istiod istio/istiod -n istio-system --wait
+helm install cinemaabyss .\src\kubernetes\helm --namespace cinemaabyss --create-namespace
+kubectl label namespace cinemaabyss istio-injection=enabled --overwrite
+kubectl apply -f .\src\kubernetes\circuit-breaker-config.yaml -n cinemaabyss
+kubectl apply -f https://raw.githubusercontent.com/istio/istio/release-1.25/samples/httpbin/sample-client/fortio-deploy.yaml -n cinemaabyss
+$FORTIO_POD = (kubectl get pod -n cinemaabyss -o name | Select-String fortio | Select-Object -First 1).ToString().Replace('pod/','')
+kubectl exec -n cinemaabyss $FORTIO_POD -c fortio -- fortio load -c 50 -qps 0 -n 500 -loglevel Warning http://movies-service:8081/api/movies
+kubectl exec -n cinemaabyss $FORTIO_POD -c istio-proxy -- pilot-agent request GET stats | Select-String 'movies-service|pending|overflow'
+```

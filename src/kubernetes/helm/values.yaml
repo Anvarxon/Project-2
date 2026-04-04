@@ -5,7 +5,7 @@ global:
 
 # Image pull secrets
 imagePullSecrets:
-  dockerconfigjson: ewoJImF1dGhzIjogewoJCSJnaGNyLmlvIjogewoJCQkiYXV0aCI6
+  dockerconfigjson: eyJhdXRocyI6eyJnaGNyLmlvIjp7fX19
 # Database configuration
 database:
   host: postgres
@@ -33,7 +33,7 @@ database:
 monolith:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/monolith
+    repository: ghcr.io/anvarxon/project-2/monolith
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -53,7 +53,7 @@ monolith:
 proxyService:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/proxy-service
+    repository: ghcr.io/anvarxon/project-2/proxy-service
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -73,7 +73,7 @@ proxyService:
 moviesService:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/movies-service
+    repository: ghcr.io/anvarxon/project-2/movies-service
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -93,7 +93,7 @@ moviesService:
 eventsService:
   enabled: true
   image:
-    repository: ghcr.io/db-exp/cinemaabysstest/events-service
+    repository: ghcr.io/anvarxon/project-2/events-service
     tag: latest
     pullPolicy: Always
   replicas: 1
@@ -166,6 +166,59 @@ ingress:
   annotations:
     kubernetes.io/ingress.class: nginx
     nginx.ingress.kubernetes.io/ssl-redirect: "false"
+  tls:
+    enabled: true
+    secretName: cinemaabyss-tls
+    certificate: |
+      -----BEGIN CERTIFICATE-----
+      MIIDMTCCAhmgAwIBAgIIV6fxQJgbCvswDQYJKoZIhvcNAQELBQAwIjEgMB4GA1UE
+      AxMXY2luZW1hYWJ5c3MuZXhhbXBsZS5jb20wHhcNMjYwNDAyMDQ0MDM2WhcNMjkw
+      NDAzMDQ0MDM2WjAiMSAwHgYDVQQDExdjaW5lbWFhYnlzcy5leGFtcGxlLmNvbTCC
+      ASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAK2UKIQ59ttzSTKgEuPml++i
+      cksIaL07pgUo40SNYciP2QH3RXsD4TOcPe21gvdquqDZ6DcCI2ygaT16spDaf98V
+      VlbKTX1gLeUjct7XPutGLpV1koxJ2uezyslYhvy3KayYcjxAqVDaxgkDdA3+U3Tg
+      4i2S4TBGMIrAFGx7mVzlhkEMVlszdL01rbcRqMopCSCNuaMxnA0LslzmdjsUFsSx
+      yrAyezGpzDowH93kVNkqVOTh/rw4rM1wpJk+GZ5sUHkMpg8JUCboWoiMLuNCvoCE
+      nHesZOK+TIH0I6HqLKt0JBUjYLWSPa5cQcWFywxXQhpDU85+EJL0HmNwKuN3jCEC
+      AwEAAaNrMGkwLQYDVR0RBCYwJIIXY2luZW1hYWJ5c3MuZXhhbXBsZS5jb22CCWxv
+      Y2FsaG9zdDAJBgNVHRMEAjAAMA4GA1UdDwEB/wQEAwIFoDAdBgNVHQ4EFgQUOxsF
+      B0ovamAVSFJP2HOUgH0IRjswDQYJKoZIhvcNAQELBQADggEBABm9Tt6HlrRKbLI4
+      DYH8XDLMzBAe9WxqnJfzmEGkvAxt1uikjT3IAembqknSkmh48iZ//2xvmAXgItJn
+      zrUjMIxtVYTvq7ruKR4yAWsqie8iFETAgTxdininkWkEBAOIDYGH2MygkZO5xQTs
+      eSJpyGPPJDHCgZF/ptkZV6AMg7/8Xq32kuloCnVZ0sfctLjZ2+bVWx/iFqCOVIbP
+      rnd9sV/wmlrbuCblFYYZeBsNFCorKUBc58v0FfUD7kPzfVzN6sVEFplNG50sRCs4
+      2rVVLnRjtnCfvMz2MVuauLSM9Mj5b2xvr6g7hnPAkdkJODGv4rwvpni5hF0HdhxR
+      U8W9g1E=
+      -----END CERTIFICATE-----
+    privateKey: |
+      -----BEGIN PRIVATE KEY-----
+      MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCtlCiEOfbbc0ky
+      oBLj5pfvonJLCGi9O6YFKONEjWHIj9kB90V7A+EznD3ttYL3arqg2eg3AiNsoGk9
+      erKQ2n/fFVZWyk19YC3lI3Le1z7rRi6VdZKMSdrns8rJWIb8tymsmHI8QKlQ2sYJ
+      A3QN/lN04OItkuEwRjCKwBRse5lc5YZBDFZbM3S9Na23EajKKQkgjbmjMZwNC7Jc
+      5nY7FBbEscqwMnsxqcw6MB/d5FTZKlTk4f68OKzNcKSZPhmebFB5DKYPCVAm6FqI
+      jC7jQr6AhJx3rGTivkyB9COh6iyrdCQVI2C1kj2uXEHFhcsMV0IaQ1POfhCS9B5j
+      cCrjd4whAgMBAAECggEAXgreZL1O3Ji6eL43XdhKSx/VEofsz1Go4jTD5RlAeDxP
+      U3xX3Y09jwvAlbB403m0wX8uC9eRv8GtIwz9//MRwpi53W3fy+S3GOU60DcINMoi
+      ZQF9M5q0CkLjxHC9OeA2qPczNSfHVDIjhzCiyQ4Yw0Mv54cjkFcG57Wnmxrf/W7M
+      VTrCovYVF7coTIxHAu1KcCQR7w/l8sPjUx68eC4ooRkPCEFuOk1oLdcbQzmaf/bz
+      U6jP5H5iqtzQKDrjiMhLUHSeazPPQ8kWLqxRmFsjM2f7Cuo3y7AaL54pA2STqBkU
+      mbOrTpVtyBzmcGEp+6I2qZuLxPXYGl7nn1j7FdjnTQKBgQDDNg7qr107tZyo8YaJ
+      kv6izbuV7HKRI0hPeMBaO4yLjwjGc+KnqbO/MtJIlDIXqbK5ZjzTsCT8ln7xIZQD
+      QpuBqhw6oR6d9n4alTgk+iRE+I9IHFu8R3/uL6r+THJ2ZhuiKkSTOPWW+tbjNVSN
+      JCqvQQXg7FHp27Hkm5UqWheWZwKBgQDjoZiBXh+4NKLGAT54U+UJ0W3mhd82f8Pn
+      ngD7S369760u0mcuxgw5k54dsmQxxKSUj8gwifOcTnO1dtlvo/rxBVhZuSg23EQy
+      S/oYDS1qrp2/j4bizhLjA3GNbs5UqpTBULFqqNp67SbNEuGBagd76lVEcswsXegy
+      R9cevWpkNwKBgDIi8DHWWFu9iT7ayXMMDdpCfKtEzyf3p9rBaKXEJZSyZ86QdOYa
+      789rfhal+Teangx/9Z9o3hcBkBjeRuWPdeEXj6h/OR3Y8QpiyMi2dhpAvIwIvIbe
+      1jyWgZROjhdaoj5EHNizCGB+jDJOwCh/4XahfKEIEQG/KzFLxEPcX7KBAoGBAMbi
+      0SnvQE2lB7dzLM7bllm+t4Rb4Yxvk46Smg72hnWTrUAkq+zNM6820EboL+zgAGCh
+      Q+tNDSG71hNuFUsa/k2KOwih44YTbC55/bj4An+cs83ErLkMDqp0vskxUGvfYvuI
+      8orbn5EaFfXGEmwNZR6avweAOe5l2lPcOxPrscJ/AoGBALdwT0hElyGsFexI9qWg
+      Uoyx/DkyLZ/Z/n2MMZPbwkYYghhSvPpKHJh9XNXFfwXYbNKHGAGAtbWWvFDJICfi
+      e7Lhjp7vDJb5xeF2owI1Lw5pjd5epVhO4PnCtHWADb2rFCE646m1dCR/YXXocn8A
+      SSFENqOR2WQP7oG49SWV9Kwh
+      -----END PRIVATE KEY-----
   hosts:
     - host: cinemaabyss.example.com
       paths:
