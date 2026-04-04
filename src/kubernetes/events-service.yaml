@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
       - name: events-service
-        image: ghcr.io/anvarxon/project-2/events-service:latest
+        image: ghcr.io/anvarxon/project-2/events-service:cinema
         imagePullPolicy: Always
         ports:
         - containerPort: 8082

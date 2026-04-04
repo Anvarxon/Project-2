@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
       - name: monolith
-        image: ghcr.io/anvarxon/project-2/monolith:latest
+        image: ghcr.io/anvarxon/project-2/monolith:cinema
         imagePullPolicy: Always
         ports:
         - containerPort: 8080

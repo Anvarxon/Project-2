@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
       - name: movies-service
-        image: ghcr.io/anvarxon/project-2/movies-service:latest
+        image: ghcr.io/anvarxon/project-2/movies-service:cinema
         imagePullPolicy: Always
         ports:
         - containerPort: 8081

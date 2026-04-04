@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
       - name: proxy-service
-        image: ghcr.io/anvarxon/project-2/proxy-service:latest
+        image: ghcr.io/anvarxon/project-2/proxy-service:cinema
         imagePullPolicy: Always
         ports:
         - containerPort: 8000
